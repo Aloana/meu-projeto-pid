@@ -1,214 +1,283 @@
+import logo from './assets/logo.png';
 import React, { useState } from 'react';
+import {
+  Construction, Factory, Database, Eye, EyeOff, Search,
+  Home, Globe, ChevronRight, ChevronDown, Compass, Plus, Minus,
+  MousePointer2, PencilLine
+} from 'lucide-react';
 import './App.css';
 
 function App() {
-  // Estados principais
   const [isOpen, setIsOpen] = useState(true);
+  const [isAnalysisOpen, setIsAnalysisOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('infra');
-  const [isFilterMinimized, setIsFilterMinimized] = useState(false);
+  const [selectedIcon, setSelectedIcon] = useState('infra_principal');
 
-  // Estado das camadas com a lógica de herança e ícones únicos
   const [layers, setLayers] = useState({
-    biomassa: { 
-      active: true,
-      expanded: true, 
-      sublayers: { existente: true, planejada: true } 
+    hubs: { active: true },
+    biomassa: { active: true, expanded: false, sublayers: { existentes: true, planejada: true } },
+    gas: { active: true, expanded: false, sublayers: { escoamento: true, distribuicao: true, transporte: true, polos: true } },
+    hidreletrica: {
+      active: true, expanded: false,
+      sublayers: { cgh_ex: true, cgh_pl: true, pch_ex: true, pch_pl: true, uhe_ex: true, uhe_pl: true, lt_ex: true, lt_pl: true, isolados: true, sin: true }
     },
-    hubs: { active: true }
+    estados: { active: true }
   });
 
-  // Função para abrir/fechar o painel ao clicar no ícone lateral (Toggle)
-  const toggleSidebar = (tabId) => {
-    if (activeTab === tabId && isOpen) {
+  const sidebarConfigs = {
+    infra: { titulo: "INFRAESTRUTURA", icones: [{ id: 'infra_principal', label: 'INFRA', icon: <Construction size={24} /> }] },
+    industria: { titulo: "INDÚSTRIA", icones: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'].map(l => ({ id: l, label: l, icon: <Factory size={24} /> })) },
+    pid: { titulo: "PID", icones: ['I', 'J', 'K'].map(l => ({ id: l, label: l, icon: <Database size={24} /> })) }
+  };
+
+  const handleIconClick = (id) => {
+    if (selectedIcon === id && isOpen) {
       setIsOpen(false);
     } else {
-      setActiveTab(tabId);
+      setSelectedIcon(id);
       setIsOpen(true);
     }
   };
 
-  const toggleExpand = (key) => {
-    setLayers({ ...layers, [key]: { ...layers[key], expanded: !layers[key].expanded } });
-  };
+  const toggleExpand = (key) => setLayers({ ...layers, [key]: { ...layers[key], expanded: !layers[key].expanded } });
 
-  // Lógica de Herança: Clicar no pai (olhinho da Biomassa) afeta todos os filhos
   const toggleParentVisibility = (key) => {
     const newState = !layers[key].active;
-    const newSublayers = { ...layers[key].sublayers };
-    
-    if (layers[key].sublayers) {
-      Object.keys(newSublayers).forEach(sub => {
-        newSublayers[sub] = newState;
-      });
-    }
-
-    setLayers({
-      ...layers,
-      [key]: {
-        ...layers[key],
-        active: newState,
-        sublayers: newSublayers
-      }
-    });
+    const newSublayers = layers[key].sublayers ? { ...layers[key].sublayers } : null;
+    if (newSublayers) Object.keys(newSublayers).forEach(sub => newSublayers[sub] = newState);
+    setLayers({ ...layers, [key]: { ...layers[key], active: newState, sublayers: newSublayers } });
   };
 
-  const toggleSublayerVisibility = (parentKey, sublayerKey) => {
-    const newSublayers = {
-      ...layers[parentKey].sublayers,
-      [sublayerKey]: !layers[parentKey].sublayers[sublayerKey]
-    };
-
-    // Se pelo menos uma subcamada estiver ativa, o pai aparece como ativo
-    const isAnySubActive = Object.values(newSublayers).some(val => val === true);
-
-    setLayers({
-      ...layers,
+  const toggleSublayer = (parentKey, subKey) => {
+    setLayers(prevLayers => ({
+      ...prevLayers,
       [parentKey]: {
-        ...layers[parentKey],
-        active: isAnySubActive,
-        sublayers: newSublayers
+        ...prevLayers[parentKey],
+        sublayers: {
+          ...prevLayers[parentKey].sublayers,
+          [subKey]: !prevLayers[parentKey].sublayers[subKey]
+        }
       }
-    });
+    }));
   };
 
   return (
     <div className="pid-app-container">
-      {/* HEADER CORRIGIDO (FONTE MONTSERRAT E UMA LINHA) */}
       <header className="pid-header">
         <div className="header-col left">
-          <div className="logo-capsule">
-            <div className="logo-circle"></div>
-            <div className="logo-text">plataforma interativa de descarbonização</div>
-          </div>
+          <img src={logo} alt="Logo PID" className="pid-logo-img" />        
         </div>
         <nav className="header-col center">
           <div className="main-nav">
-            <a href="#" className="nav-link">Início</a>
-            <a href="#" className="nav-link active">Infraestrutura</a>
-            <a href="#" className="nav-link">Indústrias</a>
-            <a href="#" className="nav-link">PID</a>
-            <a href="#" className="nav-link">Saiba mais</a>
+            <button className="nav-link">Início</button>
+            <button className={`nav-link ${activeTab === 'infra' ? 'active' : ''}`} onClick={() => { setActiveTab('infra'); setSelectedIcon('infra_principal'); setIsOpen(true) }}>Infraestrutura</button>
+            <button className={`nav-link ${activeTab === 'industria' ? 'active' : ''}`} onClick={() => { setActiveTab('industria'); setSelectedIcon('A'); setIsOpen(true) }}>Indústria</button>
+            <button className={`nav-link ${activeTab === 'pid' ? 'active' : ''}`} onClick={() => { setActiveTab('pid'); setSelectedIcon('I'); setIsOpen(true) }}>Pid</button>
+            <button className="nav-link">Saiba mais</button>
           </div>
         </nav>
         <div className="header-col right">
-          <div className="lang-switch-pill">
-            <div className="pill-active">PT</div>
-            <div className="pill-inactive">EN</div>
-          </div>
+          <div className="lang-switch-pill"><div className="pill-active">PT</div><div className="pill-inactive">EN</div></div>
         </div>
       </header>
 
       <div className="pid-viewport">
-        {/* SIDEBAR AZUL - AGORA COM FUNÇÃO TOGGLE */}
         <aside className="gfw-icon-strip">
-          <div 
-            className={`gfw-icon-wrapper ${activeTab === 'infra' && isOpen ? 'active' : ''}`} 
-            onClick={() => toggleSidebar('infra')}
-          >
-            <span className="icon-emoji">🏗️</span>
-            <span className="icon-label">INFRA</span>
-          </div>
-          <div 
-            className={`gfw-icon-wrapper ${activeTab === 'analise' && isOpen ? 'active' : ''}`} 
-            onClick={() => toggleSidebar('analise')}
-          >
-            <span className="icon-emoji">📊</span>
-            <span className="icon-label">ANÁLISE</span>
-          </div>
+          {sidebarConfigs[activeTab].icones.map((item) => (
+            <div key={item.id} className={`gfw-icon-wrapper ${selectedIcon === item.id && isOpen ? 'active' : ''}`} onClick={() => handleIconClick(item.id)}>
+              {item.icon}<span className="icon-label">{item.label}</span>
+            </div>
+          ))}
         </aside>
 
-        {/* PAINEL DE CAMADAS */}
-        <div className={`gfw-panel-container ${isOpen ? 'open' : 'closed'}`}>
-          <div className="gfw-panel">
+        <div className="gfw-panel-container">
+          <div className={`gfw-panel ${!isOpen ? 'hidden' : ''}`}>
             <div className="panel-header-tabs">
               <span className="p-tab active">CAMADAS E LEGENDAS</span>
             </div>
-            
             <div className="panel-scroll-area">
-              <div className="sidebar-section">
-                <label className="section-label">FILTRAR POR ESTADO</label>
-                <select className="pid-select-regional">
-                  <option>Brasil (Todos os Estados)</option>
-                  <option>Minas Gerais</option>
-                  <option>Bahia</option>
-                  <option>São Paulo</option>
-                </select>
-              </div>
 
-              {/* HUBS */}
-              <div className="layer-item-container">
-                <div className="layer-main-row">
-                  <div className="layer-info-left">
-                    <span className="layer-icon-symbol purple-dot"></span>
-                    <span className="layer-name-text">Hubs de Descarbonização</span>
+              {/* CONTEÚDO ABA INFRAESTRUTURA */}
+              {activeTab === 'infra' && (
+                <>
+                  <div className="sidebar-section">
+                    <label className="section-label">FILTRAR POR ESTADO</label>
+                    <select className="pid-select-regional">
+                      <option>Brasil (Todos os Estados)</option>
+                    </select>
                   </div>
-                  <button className={`visibility-eye ${layers.hubs.active ? 'active' : ''}`} 
-                          onClick={() => setLayers({...layers, hubs: {active: !layers.hubs.active}})}>
-                    {layers.hubs.active ? '👁️' : '🙈'}
-                  </button>
-                </div>
-              </div>
 
-              {/* BIOMASSA */}
-              <div className="layer-item-container">
-                <div className="layer-main-row">
-                  <div className="layer-info-left" onClick={() => toggleExpand('biomassa')}>
-                    <span className={`arrow-toggle ${layers.biomassa.expanded ? 'down' : ''}`}>▶</span>
-                    <span className="layer-name-text">Biomassa</span>
-                  </div>
-                  <button className={`visibility-eye ${layers.biomassa.active ? 'active' : ''}`} 
-                          onClick={() => toggleParentVisibility('biomassa')}>
-                    {layers.biomassa.active ? '👁️' : '🙈'}
-                  </button>
-                </div>
-
-                {layers.biomassa.expanded && (
-                  <div className="sublayer-box">
-                    <div className="sublayer-row">
-                      <div className="sublayer-info-left">
-                        <span className="sublayer-type-icon">🏭</span>
-                        <span className="sublayer-name">Existente</span>
+                  <div className="layer-item-container">
+                    <div className="layer-main-row">
+                      <div className="layer-info-left">
+                        <span className="layer-icon-symbol purple-circle"></span>
+                        <span className="layer-name-text">Hubs de Descarbonização</span>
                       </div>
-                      <button 
-                        className={`visibility-eye small ${layers.biomassa.sublayers.existente ? 'active' : ''}`}
-                        onClick={() => toggleSublayerVisibility('biomassa', 'existente')}
-                      >
-                        {layers.biomassa.sublayers.existente ? '👁️' : '🙈'}
-                      </button>
-                    </div>
-                    <div className="sublayer-row">
-                      <div className="sublayer-info-left">
-                        <span className="sublayer-type-icon">🌱</span>
-                        <span className="sublayer-name">Planejada</span>
-                      </div>
-                      <button 
-                        className={`visibility-eye small ${layers.biomassa.sublayers.planejada ? 'active' : ''}`}
-                        onClick={() => toggleSublayerVisibility('biomassa', 'planejada')}
-                      >
-                        {layers.biomassa.sublayers.planejada ? '👁️' : '🙈'}
+                      <button className="visibility-eye" onClick={() => toggleParentVisibility('hubs')}>
+                        {layers.hubs.active ? <Eye size={18} color="#FA441A" /> : <EyeOff size={18} color="#ccc" />}
                       </button>
                     </div>
                   </div>
-                )}
-              </div>
+
+                  <div className="layer-item-container">
+                    <div className="layer-main-row" onClick={() => toggleExpand('biomassa')}>
+                      <div className="layer-info-left">
+                        {layers.biomassa.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        <span className="layer-name-text">Biomassa</span>
+                      </div>
+                      <button className="visibility-eye" onClick={(e) => { e.stopPropagation(); toggleParentVisibility('biomassa') }}>
+                        {layers.biomassa.active ? <Eye size={18} color="#FA441A" /> : <EyeOff size={18} color="#ccc" />}
+                      </button>
+                    </div>
+                    {layers.biomassa.expanded && (
+                      <div className="sublayer-list">
+                        <div className="sublayer-row">
+                          <div className="sublayer-info-left">
+                            <span className="layer-icon-symbol yellow-circle"></span>
+                            <span className="sublayer-name">Existentes</span>
+                          </div>
+                          <button className="visibility-eye" onClick={() => toggleSublayer('biomassa', 'existentes')}>
+                            {layers.biomassa.sublayers.existentes ? <Eye size={14} color="#FA441A" /> : <EyeOff size={14} color="#ccc" />}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="layer-item-container">
+                    <div className="layer-main-row" onClick={() => toggleExpand('gas')}>
+                      <div className="layer-info-left">
+                        {layers.gas.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        <span className="layer-name-text">Gás</span>
+                      </div>
+                      <button className="visibility-eye" onClick={(e) => { e.stopPropagation(); toggleParentVisibility('gas') }}>
+                        {layers.gas.active ? <Eye size={18} color="#FA441A" /> : <EyeOff size={18} color="#ccc" />}
+                      </button>
+                    </div>
+                    {layers.gas.expanded && (
+                      <div className="sublayer-list">
+                        {['escoamento', 'distribuicao', 'transporte'].map(s => (
+                          <div key={s} className="sublayer-row">
+                            <div className="sublayer-info-left">
+                              <span className="layer-icon-symbol green-line"></span>
+                              <span className="sublayer-name">Gasodutos de {s}</span>
+                            </div>
+                            <button className="visibility-eye" onClick={() => toggleSublayer('gas', s)}>
+                              {layers.gas.sublayers[s] ? <Eye size={14} color="#FA441A" /> : <EyeOff size={14} color="#ccc" />}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="layer-item-container">
+                    <div className="layer-main-row" onClick={() => toggleExpand('hidreletrica')}>
+                      <div className="layer-info-left">
+                        {layers.hidreletrica.expanded ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+                        <span className="layer-name-text">Hidrelétrica</span>
+                      </div>
+                      <button className="visibility-eye" onClick={(e) => { e.stopPropagation(); toggleParentVisibility('hidreletrica') }}>
+                        {layers.hidreletrica.active ? <Eye size={18} color="#FA441A" /> : <EyeOff size={18} color="#ccc" />}
+                      </button>
+                    </div>
+                    {layers.hidreletrica.expanded && (
+                      <div className="sublayer-list">
+                        <div className="sublayer-row">
+                          <div className="sublayer-info-left">
+                            <span className="layer-icon-symbol blue-circle"></span>
+                            <span className="sublayer-name">Usinas Existentes</span>
+                          </div>
+                          <button className="visibility-eye" onClick={() => toggleSublayer('hidreletrica', 'uhe_ex')}>
+                            {layers.hidreletrica.sublayers.uhe_ex ? <Eye size={14} color="#FA441A" /> : <EyeOff size={14} color="#ccc" />}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="layer-item-container">
+                    <div className="layer-main-row">
+                      <div className="layer-info-left">
+                        <span className="layer-icon-symbol grey-line"></span>
+                        <span className="layer-name-text">Estados brasileiros</span>
+                      </div>
+                      <button className="visibility-eye" onClick={() => toggleParentVisibility('estados')}>
+                        {layers.estados.active ? <Eye size={18} color="#FA441A" /> : <EyeOff size={18} color="#ccc" />}
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* CONTEÚDO ABA INDÚSTRIA - COM NOVOS FILTROS */}
+              {activeTab === 'industria' && (
+                <>
+                  <div className="sidebar-section">
+                    <label className="section-label">FILTRAR POR ESTADO</label>
+                    <select className="pid-select-regional">
+                      <option>Brasil (Todos os Estados)</option>
+                      <option>Minas Gerais</option>
+                      <option>Bahia</option>
+                    </select>
+                  </div>
+                  <div className="sidebar-section">
+                    <label className="section-label">TIPO DE INDÚSTRIA</label>
+                    <select className="pid-select-regional">
+                      <option>Todos</option>
+                      <option>Aço</option>
+                      <option>Alimentícia</option>
+                      <option>Alumínio</option>
+                      <option>Cimenteira</option>
+                      <option>Fertilizantes</option>
+                    </select>
+                  </div>
+                  <div className="lorem-content">
+                    <div className="layer-item-container">
+                      <div className="layer-main-row">
+                        <div className="layer-info-left"><ChevronRight size={14} /><span className="layer-name-text">Unidades Fabris</span></div>
+                        <button className="visibility-eye"><EyeOff size={18} color="#ccc" /></button>
+                      </div>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* CONTEÚDO ABA PID */}
+              {activeTab === 'pid' && (
+                <div className="lorem-content">
+                  <div className="sidebar-section">
+                    <label className="section-label">FILTRAR POR CATEGORIA</label>
+                    <select className="pid-select-regional"><option>Carregando opções...</option></select>
+                  </div>
+                  <div className="layer-item-container">
+                    <div className="layer-main-row">
+                      <div className="layer-info-left"><ChevronRight size={14} /><span className="layer-name-text">Camada PID Lorem</span></div>
+                      <button className="visibility-eye"><EyeOff size={18} color="#ccc" /></button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+
+          {activeTab === 'pid' && (
+            <div className={`pid-card-analysis ${!isAnalysisOpen ? 'minimized' : ''}`}>
+              <div className="panel-header-tabs" onClick={() => setIsAnalysisOpen(!isAnalysisOpen)}>
+                <span className="p-tab active">ANÁLISE RÁPIDA</span>
+                {isAnalysisOpen ? <ChevronDown size={16} color="#03254D" /> : <ChevronRight size={16} color="#03254D" />}
+              </div>
+              <div className="analysis-content">
+                <h4>Analise e acompanhe mudanças</h4>
+                <div className="card-icons-row">
+                  <div className="card-tool"><MousePointer2 size={24} /><p>CLICAR NA CAMADA</p></div>
+                  <div className="card-tool"><PencilLine size={24} /><p>DESENHAR ÁREA</p></div>
+                </div>
+                <select className="card-select"><option>Limites políticos</option></select>
+              </div>
+            </div>
+          )}
         </div>
-
-        {/* CARD DE ANÁLISE RÁPIDA 
-        <div className={`gfw-filter-card-floating ${isOpen ? 'pushed' : 'docked'} ${isFilterMinimized ? 'minimized' : ''}`}>
-          <div className="card-header-tabs" onClick={() => setIsFilterMinimized(!isFilterMinimized)}>
-            <span className="c-tab active">ANÁLISE RÁPIDA</span>
-          </div>
-          <div className="card-content">
-            <h4>ANALYZE AND TRACK CHANGE</h4>
-            <div className="card-icons-row">
-              <div className="card-tool"><span>🖱️</span><p>CLICK LAYER</p></div>
-              <div className="card-tool"><span>✏️</span><p>DRAW SHAPE</p></div>
-            </div>
-            <select className="card-select"><option>Political boundaries</option></select>
-          </div>
-        </div>*/}
 
         <main className="pid-map">
           <div className="map-utility-controls">
@@ -218,13 +287,13 @@ function App() {
             </div>
             <div className="controls-row-container">
               <div className="horizontal-action-bar">
-                <button className="action-btn">🔍</button>
-                <button className="action-btn">🏠</button>
-                <button className="action-btn">＋</button>
-                <button className="action-btn">－</button>
-                <button className="action-btn active">🌐</button>
+                <button className="action-btn"><Search size={18} /></button>
+                <button className="action-btn"><Home size={18} /></button>
+                <button className="action-btn"><Plus size={18} /></button>
+                <button className="action-btn"><Minus size={18} /></button>
+                <button className="action-btn active"><Globe size={18} /></button>
               </div>
-              <div className="compass-btn">🧭</div>
+              <div className="compass-btn"><Compass size={24} /></div>
             </div>
           </div>
         </main>

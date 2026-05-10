@@ -1,70 +1,85 @@
-# Getting Started with Create React App
+# Plataforma Interativa de Descarbonização (PID) - Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Este repositório contém o código-fonte da interface da **Plataforma Interativa de Descarbonização**. O projeto foi desenvolvido em React e utiliza uma arquitetura baseada em estados dinâmicos para gerir camadas cartográficas, filtros e navegação.
 
-## Available Scripts
+## 🚀 Guia de Instalação e Configuração
 
-In the project directory, you can run:
+### Pré-requisitos
+Certifica-te de que tens instalado:
+- [Node.js](https://nodejs.org/) (versão 16.x ou superior)
+- npm ou yarn
 
-### `npm start`
+### Instalação
+1. **Clona o repositório:**
+   ```bash
+   git clone [URL_DO_REPOSITORIO]
+   ```
+2. **Acede à pasta do projeto:**
+   ```bash
+   cd pid-frontend
+   ```
+3. **Instala as dependências:**
+   ```bash
+   npm install
+   ```
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+### Execução
+Para iniciar o servidor de desenvolvimento:
+```bash
+npm start
+```
+A aplicação abrirá automaticamente em `http://localhost:3000`.
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## ⚙️ Integração com o Backend
+A interface foi desenhada para ser alimentada dinamicamente. Abaixo estão as diretrizes para a equipa de Backend.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+### 1. Gestão de Camadas (Layers)
+O estado principal das legendas reside no objeto `layers` no arquivo `App.js`.
 
-### `npm run build`
+**Lógica de Símbolos:**
+* **Sem Subcamadas:** Se o objeto da camada não contiver a chave `sublayers`, o símbolo visual (círculo ou linha) é renderizado na linha principal da legenda.
+* **Com Subcamadas:** O sistema exibe o ícone de expansão (seta) e move os símbolos visuais (ícones coloridos) apenas para as subcamadas indentadas.
+* **Identação:** As subcamadas possuem um recuo de `32px` e um gap vertical de `12px` configurados via CSS para garantir a hierarquia visual.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+### 2. Personalização do Sidebar
+Os itens da barra lateral azul e os títulos dos cards são controlados pelo objeto `sidebarConfigs`. Para mudar um nome, basta atualizar a propriedade `label` (nome na barra azul) ou `titulo` (nome no topo do card branco).
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+### 3. Filtros Dinâmicos (Selects)
+Os campos de seleção de Estado ou Indústria no card de Indústria devem ser populados via API para refletir os dados reais do banco. Exemplo de implementação:
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```javascript
+<select className="pid-select-regional">
+  {dadosVindosDoBackend.map(item => (
+    <option key={item.id} value={item.slug}>{item.nome}</option>
+  ))}
+</select>
+```
 
-### `npm run eject`
+---
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+## 🎨 Design e Ativos
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+### Logo do Header
+A logo oficial deve ser guardada na pasta `src/assets/logo-pid.png`. No arquivo `App.js`, deves importá-la corretamente:
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```javascript
+import logo from './assets/logo-pid.png';
+// No JSX: <img src={logo} className="pid-logo-img" alt="Logo PID" />
+```
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+### Símbolos Cartográficos
+As cores e formas dos indicadores de legenda são definidas em classes no `App.css`:
+* **Círculos:** `.purple-circle`, `.yellow-circle`, `.blue-circle`.
+* **Linhas:** `.green-line`, `.grey-line`.
 
-## Learn More
+### UI e Responsividade
+O CSS inclui a propriedade `flex-wrap: nowrap` nas linhas das camadas para impedir que o ícone de visibilidade (olho) quebre para a linha de baixo em resoluções menores ou quando o card estiver muito estreito, mantendo o alinhamento horizontal.
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+---
 
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## 📦 Tecnologias Utilizadas
+* **React.js:** Framework principal de desenvolvimento.
+* **Lucide React:** Biblioteca de ícones vetoriais.
+* **Montserrat:** Tipografia oficial importada via Google Fonts.
